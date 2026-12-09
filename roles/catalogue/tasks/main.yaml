@@ -1,0 +1,44 @@
+  - name: app setup
+    ansible.builtin.import_role:
+    name: common
+    tasks_from: app-setup.yaml
+  
+  - name: nodejs setup
+  #ansible.builtin.import_role:
+    ansible.builtin.include_role:
+    name: common
+    tasks_from: nodejs.yaml
+  
+  - name: install dependencies
+    community.general.npm:
+      path: /app
+
+  - name: copy catalogue service
+    ansible.builtin.copy:
+      src: catalogue.service
+      dest: /etc/systemd/system/catalogue.service
+  
+  - name: copy mongo repo
+    ansible.builtin.copy:
+      src: mongo.repo
+      dest: /etc/yum.repos.d/mongo.repo
+
+  - name: install mongodb client
+    ansible.builtin.package:
+      name: mongodb-mongosh
+      state: present
+  
+  - name: connnect to mongodb catalogue
+    ansible.builtin.command: mongosh mongodb.devopslearning.fun --quiet --eval "db.getMongo().getDBNames().indexOf('catalogue')"
+    register: catalogue_output
+  
+  - name: load products into mongodb
+    ansible.builtin.shell: mongosh --host mongodb.devopslearning.fun </app/db/master-data.js
+    when: catalogue_output.stdout | int < 0
+
+  - name: Enable and start the service
+    ansible.builtin.service:
+      name: catalogue 
+      state: started
+      enabled: true
+      daemon_reload: true

@@ -1,0 +1,70 @@
+- name: ec2 and route53 creation
+  hosts: local
+  connection: local
+  vars:
+    ami_id: ami-0055977a6e828a4f4
+    vpc_subnet_id: subnet-068965af7cdc390de
+    aws_region: us-east-1
+    security_group: sg-078b5b6fd0b968a71
+    domain_name: "devopslearning.fun"
+
+
+    instances:
+    # - mongodb
+    # - redis
+    # - mysql
+    # - catalogue
+    # - rabbitmq
+    # - User
+    # - Cart
+    # - Shipping
+    # - Payment
+    # - frontend
+    
+
+  tasks:
+  - name: ec2 creation 
+    amazon.aws.ec2_instance:
+      name: "{{ item }}"
+      instance_type: t3.micro
+      image_id: "{{ ami_id }}"
+      vpc_subnet_id: "{{ vpc_subnet_id }}"
+      aws_region: "{{ aws_region }}"
+    loop: "{{ instances }}"
+    register: ec2_output
+
+  # - name: Display EC2 output
+  #   ansible.builtin.debug:
+  #       var: ec2_output
+
+  # - name: display public ipaddress  
+  #   ansible.builtin.debug:
+  #     msg: "{{ item.instances[0].public_ip_address }}"
+  #   loop: "{{ ec2_output.results }}"
+
+  
+  - name: Create a dns record
+    amazon.aws.route53:
+       state: present
+       zone: devopslearning.fun
+       record: "{{ item.item }}.{{ domain_name }}"
+       type: A
+       ttl: 1
+       value: "{{ item.instances[0].private_ip_address }}"
+       overwrite: true
+    loop: "{{ ec2_output.results }}"
+
+  - name: Create a dns record for frontend
+    amazon.aws.route53:
+       state: present
+       zone: "{{ domain_name }}"
+       record: "{{ domain_name }}"
+       type: A
+       ttl: 1
+       value: "{{ item.instances[0].public_ip_address }}"
+       overwrite: true
+    when: item.item == "frontend"
+    loop: "{{ ec2_output.results }}"
+
+
+    # ansible-playbook -i inventory.ini ec2-r53.yaml -e instances=['mongodb','redis','mysql','rabbitmq','catalogue','user','cart','shipping','payment','frontend']
