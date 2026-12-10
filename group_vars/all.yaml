@@ -1,0 +1,5 @@
+MONGODDB_HOST: mongodb.devopslearning.fun
+REDIS_HOST: redis.devopslearning.fun
+CATALOGUE_HOST: catalogue.devopslearning.fun
+CART_HOST: cart.devopslearning.fun
+MYSQL_HOST: mysql.devopslearning.fun

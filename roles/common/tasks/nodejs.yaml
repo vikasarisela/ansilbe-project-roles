@@ -10,3 +10,11 @@
           - nodejs
           - npm
         state: present
+  
+  - name: install dependencies
+    community.general.npm:
+      path: /app
+
+
+# 1. Node.js: A JavaScript runtime environment that executes JavaScript code outside the browser.
+# 2. npm: A package manager that downloads, installs, and manages dependencies required by JavaScript applications.
